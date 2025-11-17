@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Facturación</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <h3>Menú Principal</h3>
+            <nav>
+                <button class="menu-item active">Gestión de Clientes</button>
+                <button class="menu-item">Gestión de Catálogo</button>
+                <button class="menu-item">Salir</button>
+            </nav>
+        </aside>
+
+        <main class="content">
+            <h2> Gestión de Clientes </h2>
+            
+            <div class="form-group">
+                <label for="cuit-input">Ingrese CUIT del cliente (Ej: 20-12345678-9):</label>
+                <div class="search-box">
+                    <input type="text" id="cuit-input" placeholder="20-XX34578-X">
+                    <button id="search-btn">Buscar</button>
+                </div>
+            </div>
+
+            <div id="cliente-info" class="hidden">
+                <p><strong>Cliente:</strong> <span id="cliente-razon-social"></span></p>
+                <p><strong>Condición IVA:</strong> <span id="cliente-iva"></span></p>
+                
+                <h3> Gestión de Cuenta </h3>
+                <div id="cuentas-asociadas">
+                    </div>
+
+                <label for="cuenta-select">Seleccione Cuenta (0 para volver):</label>
+                <select id="cuenta-select">
+                     <option value="">Seleccione una cuenta...</option>
+                </select>
+
+                <h3>Acciones</h3>
+                <div id="servicios-contratados">
+                    </div>
+                <button id="generar-factura-btn" class="btn-primary" disabled>Generar Factura Individual </button>
+            </div>
+
+            <div id="factura-modal" class="modal hidden">
+                <div class="modal-content">
+                    <span class="close-btn">&times;</span>
+                    <h3>¡Factura Generada Exitosamente! </h3>
+                    <p><strong>Factura Nro:</strong> <span id="factura-nro"></span></p>
+                    <p><strong>Cliente:</strong> <span id="factura-cliente"></span></p>
+                    <p><strong>Total:</strong> $<span id="factura-total"></span></p>
+                    <button id="modal-close-btn">Aceptar</button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</body>
+</html>
