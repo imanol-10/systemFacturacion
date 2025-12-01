@@ -12,8 +12,8 @@
         <aside class="sidebar">
             <h3>Menú Principal</h3>
             <nav>
-                <button class="menu-item active">Gestión de Clientes</button>
-                <button class="menu-item">Gestión de Catálogo</button>
+                <button id="nav-clientes" class="menu-item active">Gestión de Clientes</button>
+                <button id="nav-masiva" class="menu-item">Facturación Masiva</button>
                 <button class="menu-item">Salir</button>
             </nav>
         </aside>
@@ -45,17 +45,85 @@
                 <h3>Acciones</h3>
                 <div id="servicios-contratados">
                     </div>
-                <button id="generar-factura-btn" class="btn-primary" disabled>Generar Factura Individual </button>
+                
+                <button id="generar-factura-btn" class="btn-primary" disabled>Generar Factura </button>
+                
+                <button id="abrir-pago-btn" class="btn-primary" disabled style="background-color: #2e7d32; margin-left: 10px;">Registrar Pago </button>
+                
+                <button id="abrir-anular-btn" class="btn-primary" disabled style="background-color: #c62828; margin-left: 10px;">Anular Factura </button>
+
+            </div> <div id="panel-masiva" class="hidden">
+                <h2> Facturación Masiva </h2>
+                <p>Genere facturas automáticamente para todas las cuentas activas.</p>
+
+                <div class="form-group">
+                    <label for="periodo-input">Período a Facturar (MM/AAAA):</label>
+                    <div class="search-box">
+                        <input type="text" id="periodo-input" placeholder="Ej: 11/2025" value="11/2025">
+                        <button id="btn-ejecutar-masiva" class="btn-primary">Ejecutar Proceso</button>
+                    </div>
+                </div>
+
+                <div id="resultado-masiva" class="hidden" style="background: white; padding: 20px; border-radius: 8px; margin-top: 20px; border-left: 5px solid var(--color-primario);">
+                    <h3>✅ Proceso Finalizado</h3>
+                    <p><strong>Fecha Ejecución:</strong> <span id="res-fecha"></span></p>
+                    <p><strong>Período:</strong> <span id="res-periodo"></span></p>
+                    <hr>
+                    <p style="font-size: 1.2em;"><strong>Facturas Generadas:</strong> <span id="res-cantidad"></span></p>
+                    <p style="font-size: 1.5em; color: var(--color-primario);"><strong>Monto Total: $<span id="res-total"></span></strong></p>
+                    <p><em>Observaciones: <span id="res-obs"></span></em></p>
+                </div>
             </div>
 
             <div id="factura-modal" class="modal hidden">
                 <div class="modal-content">
                     <span class="close-btn">&times;</span>
-                    <h3>¡Factura Generada Exitosamente! </h3>
+                    <h3>¡Factura Generada Exitosamente!</h3>
                     <p><strong>Factura Nro:</strong> <span id="factura-nro"></span></p>
                     <p><strong>Cliente:</strong> <span id="factura-cliente"></span></p>
                     <p><strong>Total:</strong> $<span id="factura-total"></span></p>
                     <button id="modal-close-btn">Aceptar</button>
+                </div>
+            </div>
+
+            <div id="pago-modal" class="modal hidden">
+                <div class="modal-content">
+                    <span class="close-btn-pago" style="float:right; cursor:pointer; font-size:28px;">&times;</span>
+                    <h3>💰 Registrar Pago</h3>
+                    <div class="form-group">
+                        <label>ID de Factura:</label>
+                        <input type="number" id="pago-id-factura" placeholder="Ej: 1">
+                    </div>
+                    <div class="form-group">
+                        <label>Monto a Pagar ($):</label>
+                        <input type="number" id="pago-monto" placeholder="Ej: 500.00">
+                    </div>
+                    <div class="form-group">
+                        <label>Medio de Pago:</label>
+                        <select id="pago-medio">
+                            <option value="EFECTIVO">Efectivo</option>
+                            <option value="TRANSFERENCIA">Transferencia</option>
+                            <option value="TARJETA_DEBITO">Débito</option>
+                            <option value="TARJETA_CREDITO">Crédito</option>
+                            <option value="CHEQUE">Cheque</option>
+                        </select>
+                    </div>
+                    <button id="btn-confirmar-pago" class="btn-primary" style="background-color: #2e7d32;">Confirmar Pago</button>
+                </div>
+            </div>
+
+            <div id="anular-modal" class="modal hidden">
+                <div class="modal-content" style="border-left: 5px solid #c62828;">
+                    <span class="close-btn-anular" style="float:right; cursor:pointer; font-size:28px;">&times;</span>
+                    <h3 style="color: #c62828;">⚠️ Anular Factura</h3>
+                    <p>Esta acción generará una Nota de Crédito y cancelará la deuda.</p>
+                    
+                    <div class="form-group">
+                        <label>ID de Factura a Anular:</label>
+                        <input type="number" id="anular-id-factura" placeholder="Ej: 1">
+                    </div>
+
+                    <button id="btn-confirmar-anular" class="btn-primary" style="background-color: #c62828;">Confirmar Anulación</button>
                 </div>
             </div>
 

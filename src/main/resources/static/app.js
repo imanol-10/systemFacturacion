@@ -1,163 +1,293 @@
-// Espera a que toda la página HTML se cargue
 document.addEventListener('DOMContentLoaded', () => {
 
-    // --- Referencias a los elementos del HTML ---
+    // --- ELEMENTOS DEL DOM ---
+    
+    // Navegación
+    const navClientes = document.getElementById('nav-clientes');
+    const navMasiva = document.getElementById('nav-masiva');
+    
+    // Paneles (Vistas)
+    const formClienteGroup = document.querySelector('.content .form-group');
+    const clienteInfoDiv = document.getElementById('cliente-info');
+    const panelMasiva = document.getElementById('panel-masiva');
+
+    // Elementos de Clientes
     const cuitInput = document.getElementById('cuit-input');
     const searchBtn = document.getElementById('search-btn');
-    const clienteInfoDiv = document.getElementById('cliente-info');
-    const razonSocialSpan = document.getElementById('cliente-razon-social');
-    const ivaSpan = document.getElementById('cliente-iva');
     const cuentasDiv = document.getElementById('cuentas-asociadas');
     const cuentaSelect = document.getElementById('cuenta-select');
     const serviciosDiv = document.getElementById('servicios-contratados');
     const generarFacturaBtn = document.getElementById('generar-factura-btn');
     
-    // Referencias del Modal
+    // Modal Factura
     const modal = document.getElementById('factura-modal');
     const modalCloseBtn = document.getElementById('modal-close-btn');
     const spanClose = document.getElementsByClassName('close-btn')[0];
 
-    // --- Estado de la aplicación ---
+    // Elementos de Masiva
+    const periodoInput = document.getElementById('periodo-input');
+    const btnEjecutarMasiva = document.getElementById('btn-ejecutar-masiva');
+    const resultadoMasivaDiv = document.getElementById('resultado-masiva');
+
+    // Elementos de PAGO (T-30)
+    const btnAbrirPago = document.getElementById('abrir-pago-btn');
+    const modalPago = document.getElementById('pago-modal');
+    const btnConfirmarPago = document.getElementById('btn-confirmar-pago');
+    const closePagoBtn = document.getElementsByClassName('close-btn-pago')[0];
+    
+    const inputPagoIdFactura = document.getElementById('pago-id-factura');
+    const inputPagoMonto = document.getElementById('pago-monto');
+    const inputPagoMedio = document.getElementById('pago-medio');
+
+    // --- NUEVOS ELEMENTOS ANULACIÓN (T-33) ---
+    const btnAbrirAnular = document.getElementById('abrir-anular-btn');
+    const modalAnular = document.getElementById('anular-modal');
+    const btnConfirmarAnular = document.getElementById('btn-confirmar-anular');
+    const closeAnularBtn = document.getElementsByClassName('close-btn-anular')[0];
+    const inputAnularId = document.getElementById('anular-id-factura');
+
+
+    // Estado
     let clienteActual = null;
     let cuentaSeleccionada = null;
 
-    // --- 1. Lógica de Búsqueda de Cliente (HU-01) ---
-    searchBtn.addEventListener('click', () => {
-        const cuit = cuitInput.value;
-        if (!cuit) {
-            alert('Por favor, ingrese un CUIT.');
-            return;
-        }
 
-        // ¡LA LLAMADA A TU API! (GET /api/clientes/{cuit})
-        fetch(`/api/clientes/${cuit}`)
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Cliente no encontrado');
-                }
-                return response.json();
-            })
-            .then(cliente => {
-                // Guardamos el cliente en memoria
-                clienteActual = cliente;
-                
-                // Mostramos los datos en la UI
-                razonSocialSpan.textContent = cliente.razonSocial;
-                ivaSpan.textContent = cliente.condicionFiscal;
-                
-                // Limpiamos datos anteriores
-                cuentasDiv.innerHTML = '';
-                cuentaSelect.innerHTML = '<option value="">Seleccione una cuenta...</option>';
-                serviciosDiv.innerHTML = '';
-                generarFacturaBtn.disabled = true;
-
-                // Cargamos las cuentas (HU-02)
-                if (cliente.cuentas && cliente.cuentas.length > 0) {
-                    cliente.cuentas.forEach(cuenta => {
-                        // Mostramos el alias
-                        const p = document.createElement('p');
-                        p.textContent = `Alias: ${cuenta.alias} [${cuenta.estado}]`;
-                        cuentasDiv.appendChild(p);
-
-                        // Llenamos el <select>
-                        const option = document.createElement('option');
-                        option.value = cuenta.idCuenta; // El ID es clave
-                        option.textContent = cuenta.alias;
-                        cuentaSelect.appendChild(option);
-                    });
-                } else {
-                    cuentasDiv.innerHTML = '<p>El cliente no tiene cuentas asociadas.</p>';
-                }
-                
-                // Mostramos el bloque de información
-                clienteInfoDiv.classList.remove('hidden');
-            })
-            .catch(error => {
-                alert(error.message);
-                clienteInfoDiv.classList.add('hidden');
-            });
+    // --- 1. NAVEGACIÓN (Cambiar de pantalla) ---
+    
+    navClientes.addEventListener('click', () => {
+        mostrarPantalla('CLIENTES');
     });
 
-    // --- 2. Lógica al Seleccionar Cuenta (HU-04) ---
-    cuentaSelect.addEventListener('change', () => {
-        const idCuentaSeleccionada = cuentaSelect.value;
-        
-        if (!idCuentaSeleccionada) {
-            // Limpiamos si deselecciona
-            serviciosDiv.innerHTML = '';
-            generarFacturaBtn.disabled = true;
-            cuentaSeleccionada = null;
-            return;
-        }
+    navMasiva.addEventListener('click', () => {
+        mostrarPantalla('MASIVA');
+    });
 
-        // Buscamos la cuenta en el objeto clienteActual
-        cuentaSeleccionada = clienteActual.cuentas.find(
-            cuenta => cuenta.idCuenta == idCuentaSeleccionada
-        );
+    function mostrarPantalla(pantalla) {
+        navClientes.classList.remove('active');
+        navMasiva.classList.remove('active');
+
+        if (pantalla === 'CLIENTES') {
+            navClientes.classList.add('active');
+            formClienteGroup.classList.remove('hidden');
+            if (clienteActual) clienteInfoDiv.classList.remove('hidden');
+            panelMasiva.classList.add('hidden');
+            document.querySelector('.content h2').textContent = " Gestión de Clientes ";
+        } 
+        else if (pantalla === 'MASIVA') {
+            navMasiva.classList.add('active');
+            formClienteGroup.classList.add('hidden');
+            clienteInfoDiv.classList.add('hidden');
+            panelMasiva.classList.remove('hidden');
+            document.querySelector('.content h2').textContent = ""; 
+        }
+    }
+
+
+    // --- 2. LÓGICA DE CLIENTES (HU-01 a HU-06) ---
+    
+    searchBtn.addEventListener('click', () => {
+        const cuit = cuitInput.value;
+        if (!cuit) return alert('Ingrese CUIT');
+
+        fetch(`/api/clientes/${cuit}`)
+            .then(r => { if(!r.ok) throw new Error('Cliente no encontrado'); return r.json(); })
+            .then(cliente => {
+                clienteActual = cliente;
+                document.getElementById('cliente-razon-social').textContent = cliente.razonSocial;
+                document.getElementById('cliente-iva').textContent = cliente.condicionFiscal;
+                
+                cuentasDiv.innerHTML = '';
+                cuentaSelect.innerHTML = '<option value="">Seleccione...</option>';
+                serviciosDiv.innerHTML = '';
+                
+                // Reseteamos botones
+                generarFacturaBtn.disabled = true;
+                btnAbrirPago.disabled = true;
+                btnAbrirAnular.disabled = true;
+
+                if (cliente.cuentas) {
+                    cliente.cuentas.forEach(c => {
+                        cuentasDiv.innerHTML += `<p>Alias: ${c.alias} [${c.estado}]</p>`;
+                        const opt = document.createElement('option');
+                        opt.value = c.idCuenta;
+                        opt.textContent = c.alias;
+                        cuentaSelect.appendChild(opt);
+                    });
+                }
+                clienteInfoDiv.classList.remove('hidden');
+            })
+            .catch(e => alert(e.message));
+    });
+
+    cuentaSelect.addEventListener('change', () => {
+        const id = cuentaSelect.value;
+        if (!id) { 
+            generarFacturaBtn.disabled = true; 
+            btnAbrirPago.disabled = true;
+            btnAbrirAnular.disabled = true;
+            return; 
+        }
         
-        // Mostramos los servicios contratados (HU-04)
-        serviciosDiv.innerHTML = '<h4>Servicios Contratados:</h4>';
+        cuentaSeleccionada = clienteActual.cuentas.find(c => c.idCuenta == id);
+        serviciosDiv.innerHTML = '<h4>Servicios:</h4>';
+        
         if (cuentaSeleccionada.serviciosContratados && cuentaSeleccionada.serviciosContratados.length > 0) {
             const ul = document.createElement('ul');
-            cuentaSeleccionada.serviciosContratados.forEach(servicio => {
+            cuentaSeleccionada.serviciosContratados.forEach(s => {
                 const li = document.createElement('li');
-                li.textContent = `${servicio.nombre} - $${servicio.precioUnitario}`;
+                li.textContent = `${s.nombre} - $${s.precioUnitario}`;
                 ul.appendChild(li);
             });
             serviciosDiv.appendChild(ul);
             
-            // Activamos el botón de facturar
+            // ACTIVAMOS LOS BOTONES DE ACCIÓN
             generarFacturaBtn.disabled = false;
+            btnAbrirPago.disabled = false;
+            btnAbrirAnular.disabled = false; // 
+
         } else {
-            serviciosDiv.innerHTML += '<p>Esta cuenta no tiene servicios contratados.</p>';
+            serviciosDiv.innerHTML += '<p>Sin servicios.</p>';
             generarFacturaBtn.disabled = true;
+            btnAbrirPago.disabled = true;
+            btnAbrirAnular.disabled = true;
         }
     });
 
-    // --- 3. Lógica de Generar Factura (HU-05 y HU-06) ---
     generarFacturaBtn.addEventListener('click', () => {
-        if (!cuentaSeleccionada) {
-            alert("No hay una cuenta seleccionada.");
-            return;
-        }
-        
-        const idCuenta = cuentaSeleccionada.idCuenta;
-        
-        // ¡LA LLAMADA A TU OTRA API! (POST /api/facturacion/cuentas/{id}/generar)
-        fetch(`/api/facturacion/cuentas/${idCuenta}/generar`, {
-            method: 'POST' // ¡Importante!
-        })
-        .then(response => {
-            if (!response.ok) {
-                // Si la respuesta no es OK, intentamos leer el mensaje de error si el backend lo envía
-                return response.text().then(text => { throw new Error(text || 'Error al generar la factura') });
-            }
-            return response.json();
-        })
-        .then(facturaGenerada => {
-            // Llenamos el Modal (HU-06)
-            document.getElementById('factura-nro').textContent = facturaGenerada.numeroFactura;
-            document.getElementById('factura-cliente').textContent = facturaGenerada.cliente.razonSocial;
-            document.getElementById('factura-total').textContent = facturaGenerada.total;
-            
-            // Mostramos el Modal
-            modal.classList.remove('hidden');
-        })
-        .catch(error => {
-            // Mostramos el error de negocio (ej. "La cuenta no tiene servicios")
-            alert(`Error: ${error.message}`);
-        });
+        fetch(`/api/facturacion/cuentas/${cuentaSeleccionada.idCuenta}/generar`, { method: 'POST' })
+            .then(r => r.json())
+            .then(f => {
+                document.getElementById('factura-nro').textContent = f.numeroFactura;
+                document.getElementById('factura-cliente').textContent = f.cliente.razonSocial;
+                document.getElementById('factura-total').textContent = f.total;
+                modal.classList.remove('hidden');
+            });
     });
-    
-    // --- 4. Lógica para cerrar el Modal ---
-    const closeModal = () => {
-        modal.classList.add('hidden');
-    };
+
+    const closeModal = () => modal.classList.add('hidden');
     spanClose.onclick = closeModal;
     modalCloseBtn.onclick = closeModal;
-    window.onclick = (event) => {
-        if (event.target == modal) {
-            closeModal();
-        }
+
+
+    // --- 3. LÓGICA DE FACTURACIÓN MASIVA (HU-07) ---
+    
+    btnEjecutarMasiva.addEventListener('click', () => {
+        const periodo = periodoInput.value;
+        if (!periodo) return alert("Ingrese un período");
+
+        btnEjecutarMasiva.disabled = true;
+        btnEjecutarMasiva.textContent = "Procesando...";
+        resultadoMasivaDiv.classList.add('hidden');
+
+        fetch(`/api/facturacion/masiva?periodo=${periodo}`, { method: 'POST' })
+        .then(response => {
+            if (!response.ok) throw new Error("Error en el proceso masivo");
+            return response.json();
+        })
+        .then(proceso => {
+            document.getElementById('res-fecha').textContent = proceso.fechaEjecucion;
+            document.getElementById('res-periodo').textContent = proceso.periodoFacturado;
+            document.getElementById('res-cantidad').textContent = proceso.cantidadFacturasGeneradas;
+            document.getElementById('res-total').textContent = proceso.montoTotalFacturado;
+            document.getElementById('res-obs').textContent = proceso.observaciones;
+
+            resultadoMasivaDiv.classList.remove('hidden');
+        })
+        .catch(error => {
+            alert("Error: " + error.message);
+        })
+        .finally(() => {
+            btnEjecutarMasiva.disabled = false;
+            btnEjecutarMasiva.textContent = "Ejecutar Proceso";
+        });
+    });
+
+
+    // --- 4. LÓGICA DE PAGOS (HU-09 y HU-10) ---
+
+    btnAbrirPago.addEventListener('click', () => {
+        modalPago.classList.remove('hidden');
+    });
+
+    const cerrarModalPago = () => {
+        modalPago.classList.add('hidden');
+        inputPagoIdFactura.value = '';
+        inputPagoMonto.value = '';
     };
+    closePagoBtn.onclick = cerrarModalPago;
+
+    btnConfirmarPago.addEventListener('click', () => {
+        const idFactura = inputPagoIdFactura.value;
+        const monto = inputPagoMonto.value;
+        const medio = inputPagoMedio.value;
+
+        if(!idFactura || !monto) return alert("Complete los datos de ID y Monto");
+
+        const datosPago = {
+            idFactura: parseInt(idFactura),
+            monto: parseFloat(monto),
+            medioPago: medio
+        };
+
+        btnConfirmarPago.disabled = true;
+        btnConfirmarPago.textContent = "Procesando...";
+
+        fetch('/api/pagos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(datosPago)
+        })
+        .then(response => {
+            if(!response.ok) return response.text().then(text => { throw new Error(text) });
+            return response.json();
+        })
+        .then(pago => {
+            alert(`¡Pago registrado exitosamente!\nID Pago: ${pago.idPago}\nMonto: $${pago.monto}`);
+            cerrarModalPago();
+        })
+        .catch(err => alert("Error al pagar: " + err.message))
+        .finally(() => {
+            btnConfirmarPago.disabled = false;
+            btnConfirmarPago.textContent = "Confirmar Pago";
+        });
+    });
+
+
+    // --- 5. LÓGICA DE ANULACIÓN (HU-11) ---
+
+    btnAbrirAnular.addEventListener('click', () => {
+        modalAnular.classList.remove('hidden');
+    });
+
+    const cerrarModalAnular = () => {
+        modalAnular.classList.add('hidden');
+        inputAnularId.value = '';
+    };
+    closeAnularBtn.onclick = cerrarModalAnular;
+
+    btnConfirmarAnular.addEventListener('click', () => {
+        const id = inputAnularId.value;
+        if(!id) return alert("Ingrese ID de factura");
+
+        if(!confirm("¿Está seguro de anular la factura " + id + "? Esta acción es irreversible.")) return;
+
+        btnConfirmarAnular.disabled = true;
+        btnConfirmarAnular.textContent = "Procesando...";
+
+        fetch(`/api/facturacion/${id}/anular`, { method: 'POST' })
+        .then(r => {
+            if(!r.ok) return r.text().then(t => { throw new Error(t) });
+            return r.json();
+        })
+        .then(nc => {
+            alert(`Factura ANULADA correctamente.\nSe generó la Nota de Crédito ID: ${nc.idNotaCredito}`);
+            cerrarModalAnular();
+        })
+        .catch(e => alert("Error al anular: " + e.message))
+        .finally(() => {
+            btnConfirmarAnular.disabled = false;
+            btnConfirmarAnular.textContent = "Confirmar Anulación";
+        });
+    });
+
 });
